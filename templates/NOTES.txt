@@ -1,0 +1,9 @@
+Keycloak has been deployed with a dedicated, persistent PostgreSQL backend.
+
+Admin credentials:
+  helm get values {{ .Release.Name }} -n {{ .Release.Namespace }}
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "keycloak-stack.postgresql.secretName" . }} \
+    -o jsonpath="{.data.keycloak-admin-password}" | base64 -d; echo
+
+To port-forward the Keycloak service:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-keycloakx-http 8080:80
