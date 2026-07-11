@@ -1,3 +1,8 @@
+global:
+  postgresql:
+    database: keycloak
+    username: keycloak
+
 # ---------------------------------------------------------------------------
 # Postgres (plain, self-hosted, no third-party vendor chart)
 # ---------------------------------------------------------------------------
@@ -38,6 +43,7 @@ keycloak:
     - "--http-port=8080"
     - "--hostname-strict=false"
     - "--db=postgres"
+    - "--health-enabled=true"
 
   extraEnv: |
     - name: KEYCLOAK_ADMIN
@@ -50,13 +56,13 @@ keycloak:
     - name: KC_DB
       value: "postgres"
     - name: KC_DB_URL_HOST
-      value: "{{ include \"keycloak-stack.postgresql.serviceName\" . }}"
+      value: {{ include "keycloak-stack.postgresql.serviceName" . }}
     - name: KC_DB_URL_PORT
       value: "5432"
     - name: KC_DB_URL_DATABASE
-      value: "{{ .Values.postgresql.database }}"
+      value: {{ .Values.global.postgresql.database }}
     - name: KC_DB_USERNAME
-      value: "{{ .Values.postgresql.username }}"
+      value: {{ .Values.global.postgresql.username }}
     - name: KC_DB_PASSWORD
       valueFrom:
         secretKeyRef:
@@ -72,3 +78,25 @@ keycloak:
       memory: 768Mi
     limits:
       memory: 1536Mi
+
+  startupProbe: |
+    httpGet:
+      path: /auth/health/started
+      port: 9000
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    failureThreshold: 30
+
+  livenessProbe: |
+    httpGet:
+      path: /auth/health/live
+      port: 9000
+    initialDelaySeconds: 0
+    periodSeconds: 10
+
+  readinessProbe: |
+    httpGet:
+      path: /auth/health/ready
+      port: 9000
+    initialDelaySeconds: 0
+    periodSeconds: 10
